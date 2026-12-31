@@ -1,0 +1,46 @@
+# Experiment Configuration, edit this file to point at YOUR data
+#
+# This file lets you reuse the power-analysis notebook on a completely
+# different dataset without touching any code. Just edit the values below.
+
+data:
+  # Path to your CSV or Parquet file. Leave as null to use synthetic data.
+  source_path: null   # e.g. "data/raw/retention_campaign_history.csv"
+
+  # Name of the binary outcome column (must contain only 0/1 or True/False)
+  outcome_column: "outcome"   # e.g. "churned", "converted", "retained"
+
+  # Optional: filter to a specific segment before fitting the baseline
+  segment_column: null        # e.g. "plan_type"
+  segment_value: null         # e.g. "Pro"
+
+# Business parameters, used for cost-benefit / ROI-optimal sample size
+business:
+  cost_per_treatment: 15        # $ cost to deliver the intervention to one user
+  revenue_per_success: 2040     # $ value of one retained/converted customer
+                                 # NOTE: use lifetime value (LTV), not one month's
+                                 # revenue, or the model will look unprofitable
+                                 # even when it isn't.
+  max_addressable_population: 10000   # your REAL customer base size for this
+                                       # campaign. Without this, the cost-benefit
+                                       # optimizer may recommend an arbitrarily
+                                       # large sample size if margin-per-user is
+                                       # positive.
+
+# Test design defaults
+design:
+  mde_relative: 0.20             # minimum detectable relative lift (20%)
+  power_target: 0.80             # desired statistical power
+  alpha: 0.05                    # significance level
+  attrition_pct: 0.10            # expected drop-out buffer
+  available_n_per_variant: null  # if you have a fixed list size, set it here
+
+# Sequential testing
+sequential:
+  planned_looks: 5                # how many times you intend to peek at results
+  looks_to_compare: [1, 3, 5, 10]  # for the peeking-penalty comparison table
+
+# Output
+output:
+  save_baseline_to: "models/fitted_baseline.json"
+  save_report_to:   "reports/experiment_design_report.html"

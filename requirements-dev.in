@@ -1,0 +1,8 @@
+-r requirements.in
+bandit
+ipykernel
+nbconvert
+pip-audit
+pytest
+ruff
+statsmodels

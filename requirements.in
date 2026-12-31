@@ -1,0 +1,8 @@
+jinja2
+matplotlib
+numpy
+pandas
+pyarrow
+pyyaml
+scikit-learn
+scipy

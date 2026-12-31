@@ -1,423 +1,59 @@
-# Casual-Impact-Platform
-Built a complete causal impact platform that measures intervention effectiveness, identifies responsive customers, and deploys models through OCI MLOps pipelines.
-An end-to-end experimentation, causal inference, uplift modeling, and MLOps framework designed to measure whether business interventions actually cause outcomes.
-
----
-
-## Overview
-
-Most analytics projects answer questions such as:
-
-- Which customers are likely to churn?
-- Which customers are likely to convert?
-- Which products are likely to sell?
-
-This project answers a different question:
-
-> Did our intervention actually make a difference?
-
-The Causal Impact Platform provides a complete workflow for designing experiments, measuring causal effects, identifying customers who genuinely respond to treatment, and deploying those insights into production.
-
-The platform covers the full experimentation lifecycle:
-
-1. Power Analysis & Experimental Design
-2. Sequential A/B Testing
-3. Quasi-Experimental Methods
-4. Uplift Modeling
-5. OCI MLOps Deployment
-
-The project extends a customer churn prediction system. While the churn model predicts who is at risk of leaving, this platform evaluates whether retention actions actually influence customer behavior.
-
----
-
-## Business Problem
-
-Organizations spend significant resources on:
-
-- Marketing campaigns
-- Customer retention initiatives
-- Pricing changes
-- Product launches
-- Operational improvements
-
-Yet many teams struggle to answer:
-
-- Did the intervention cause the outcome?
-- Was the result statistically significant?
-- Which customers actually benefited?
-- Was the campaign worth the investment?
-
-This platform was built to answer those questions using rigorous experimentation and causal inference techniques.
-
----
+# Causal Impact Platform
 
-## Solution Architecture
+**Question:** did the campaign change anything, or would it have happened anyway?
 
-```text
-Business Problem
-       │
-       ▼
-Power Analysis & Experiment Design
-       │
-       ▼
-Sequential A/B Testing
-       │
-       ▼
-Causal Impact Estimation
-       │
-       ▼
-Uplift Modeling
-       │
-       ▼
-OCI MLOps Deployment
-       │
-       ▼
-Monitoring & Drift Detection
-       │
-       ▼
-New Data & Outcomes
-       │
-       ▼
-Improved Future Experiments
-```
+**The result in one line:** in a real test on 64,000 customers, the men's email added 0.68 buyers per 100 people (95% range 0.50 to
+0.86) and the women's email added 0.31 (0.15 to 0.47).
 
-The architecture creates a continuous learning cycle where experiment outcomes generate evidence that improves future business decisions.
+**What it shows I can do:** plan a test before it runs, check it was fair, and report the change with its uncertainty instead of
+a single number.
 
----
+![Change in visits, purchases and spend for each email, with 95% ranges](docs/images/hillstrom.png)
 
-# Project Structure
+## Real result (Hillstrom email data, run 31 December 2026)
 
-```text
-project4-causal-impact-platform/
-│
-├── notebooks/
-│   ├── 01_power_analysis.ipynb
-│   ├── 02_ab_test_engine.ipynb
-│   ├── 03_quasi_experimental_methods.ipynb
-│   ├── 04_uplift_modeling.ipynb
-│   └── 05_oci_mlops.ipynb
-│
-├── src/
-│   ├── experiment_designer.py
-│   ├── ab_test_engine.py
-│   ├── quasi_experimental.py
-│   ├── uplift_modeling.py
-│   └── mlops_pipeline.py
-│
-├── tests/
-│
-├── models/
-│
-├── reports/
-│
-├── deployment/
-│
-└── README.md
-```
+Customers were split at random into three groups: a men's email, a women's email and no email. The split passes the fairness
+check (p = 0.90).
 
----
+| Campaign | Outcome | With email | Without | Change | 95% range |
+|---|---|---|---|---|---|
+| Men's email | Visited the site | 18.28% | 10.62% | +7.66 points | +7.00 to +8.32 |
+| Men's email | Bought | 1.25% | 0.57% | +0.68 points | +0.50 to +0.86 |
+| Men's email | Spend per person | $1.42 | $0.65 | +$0.77 | +$0.49 to +$1.05 |
+| Women's email | Visited the site | 15.14% | 10.62% | +4.52 points | +3.89 to +5.16 |
+| Women's email | Bought | 0.88% | 0.57% | +0.31 points | +0.15 to +0.47 |
+| Women's email | Spend per person | $1.08 | $0.65 | +$0.42 | +$0.17 to +$0.68 |
 
-# Notebook 1: Power Analysis & Experimental Design
+All six hold up after adjusting for testing six things at once. The data covers two weeks after the emails, from one US retailer
+in 2008, so it says nothing about long-term effects or about other shops. The cost of sending is not in the data.
 
-## Objective
+Data: Kevin Hillstrom, MineThatData E-Mail Analytics Challenge, 2008. The file is not in this repository.
 
-Determine whether an experiment is worth running and calculate the required sample size before launch.
+## What is inside
 
-### Features
+| Part | What it does | Data used so far |
+|---|---|---|
+| `src/causal_impact/readout.py` | Fair split check, change with a 95% range, adjustment for several tests | Real (Hillstrom) |
+| `src/causal_impact/experiment_designer.py` | How many people a test needs, the price of peeking early, cost against benefit | SIMULATED |
+| `src/causal_impact/quasi_experimental.py` | Difference in differences and matching, for when nobody randomised | SIMULATED |
+| `src/causal_impact/report_generator.py` | One-page HTML report of a test plan | SIMULATED |
+| `notebooks/` | Walk-through of the plan and of the two non-random methods | SIMULATED |
 
-- Sample size calculation
-- Statistical power analysis
-- Sequential testing simulations
-- O'Brien-Fleming boundaries
-- Pocock boundaries
-- Bayesian power estimation
-- E-value sensitivity analysis
-- Cost-benefit optimization
-- Attrition-aware planning
+Reasons behind each choice: [docs/decisions.md](docs/decisions.md).
 
-### Validation
+## Run it
 
-Statistical calculations were validated using:
+    uv venv --python 3.12 .venv
+    uv pip install --python .venv/bin/python --require-hashes -r requirements-dev.lock
+    .venv/bin/python -m pytest -q          # 87 tests
 
-- Statsmodels
-- Monte Carlo simulations
+On Windows use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
 
----
+For the real result, save the Hillstrom CSV as `data/raw/hillstrom.csv`, then set `PYTHONPATH=src` (PowerShell:
+`$env:PYTHONPATH="src"`) and run `python scripts/analyse_hillstrom.py`.
 
-# Notebook 2: Sequential A/B Testing Engine
+## Limits
 
-## Objective
-
-Monitor experiments throughout their lifecycle while controlling false positive rates.
-
-### Features
-
-- Sequential monitoring
-- Interim analysis
-- Conditional power calculations
-- Early stopping for efficacy
-- Early stopping for futility
-- O'Brien-Fleming boundaries
-- Pocock boundaries
-
-### Output Decisions
-
-- Continue Experiment
-- Stop for Efficacy
-- Stop for Futility
-
----
-
-# Notebook 3: Quasi-Experimental Methods
-
-## Objective
-
-Estimate causal effects when randomized experiments are not available.
-
-### Methods
-
-#### Difference-in-Differences (DiD)
-
-Used when treatment and control groups exist but randomization is unavailable.
-
-Key assumption:
-
-- Parallel Trends
-
-#### Propensity Score Matching (PSM)
-
-Used to reduce selection bias in observational data.
-
-Capabilities:
-
-- Covariate balancing
-- Treatment effect estimation
-- Matching diagnostics
-- Bias reduction measurement
-
-### Applications
-
-- Marketing campaigns
-- Product launches
-- Historical intervention analysis
-- Policy evaluation
-
----
-
-# Notebook 4: Uplift Modeling
-
-## Objective
-
-Identify customers who genuinely benefit from treatment.
-
-Traditional models answer:
-
-> Who is likely to churn?
-
-Uplift models answer:
-
-> Who changes behavior because of treatment?
-
-### Implemented Methods
-
-#### T-Learner
-
-- Treatment model
-- Control model
-- Individual treatment effect estimation
-
-#### Class Transformation
-
-- Single-model uplift learning
-- Propensity-adjusted estimation
-
-### Evaluation Metrics
-
-- Qini Curve
-- Qini Coefficient
-- AUUC
-
-### Customer Segments
-
-- Persuadables
-- Sure Things
-- Lost Causes
-- Sleeping Dogs
-
-These segments allow organizations to allocate intervention budgets more effectively.
-
----
-
-# Notebook 5: OCI MLOps Deployment
-
-## Objective
-
-Deploy experimentation workflows into a governed production environment.
-
-### Pipeline Components
-
-#### Data Validation
-
-- Schema checks
-- Missing value checks
-- Treatment balance validation
-
-#### Feature Engineering
-
-Automated and reproducible feature generation.
-
-#### Model Training
-
-- Deterministic training
-- Reproducible workflows
-- Version-controlled artifacts
-
-#### Quality Gates
-
-Deployment is blocked if model quality thresholds are not met.
-
-#### Model Registry
-
-OCI Model Catalog integration:
-
-- Model versioning
-- Artifact tracking
-- Auditability
-- Reproducibility
-
-#### Deployment
-
-Real-time inference endpoint creation.
-
-#### Monitoring
-
-- Population Stability Index (PSI)
-- Data drift monitoring
-- Performance degradation detection
-
----
-
-# Continuous Learning Framework
-
-The platform supports evidence-based decision making through a continuous feedback loop.
-
-```text
-Experiment Design
-        │
-        ▼
-Run Experiment
-        │
-        ▼
-Measure Impact
-        │
-        ▼
-Identify Responders
-        │
-        ▼
-Deploy Insights
-        │
-        ▼
-Monitor Outcomes
-        │
-        ▼
-Collect New Data
-        │
-        ▼
-Improve Future Experiments
-```
-
-As more experiments are conducted, the organization develops a stronger understanding of which interventions generate measurable business value.
-
----
-
-# Testing & Reliability
-
-The project includes a comprehensive automated testing suite covering:
-
-- Statistical calculations
-- Sequential testing logic
-- Quasi-experimental methods
-- Uplift modeling
-- Input validation
-- Edge cases
-- Regression testing
-
-## Test Coverage
-
-| Module | Purpose |
-|----------|----------|
-| Experimental Design | Sample size, power analysis |
-| A/B Testing Engine | Sequential testing logic |
-| Quasi Experimental | DiD and PSM validation |
-| Uplift Modeling | Uplift estimation and segmentation |
-| MLOps Pipeline | Deployment workflow validation |
-
----
-
-# Technology Stack
-
-## Data Science
-
-- Python
-- NumPy
-- Pandas
-- SciPy
-- Statsmodels
-- Scikit-Learn
-
-## Experimentation
-
-- A/B Testing
-- Sequential Analysis
-- Bayesian Statistics
-- Causal Inference
-
-## Machine Learning
-
-- Gradient Boosting
-- Uplift Modeling
-- Probability Calibration
-
-## MLOps
-
-- Oracle Cloud Infrastructure (OCI)
-- OCI Data Science
-- OCI Model Catalog
-- OCI DevOps
-- Terraform
-- GitHub Actions
-
----
-
-# Skills Demonstrated
-
-- Experimental Design
-- Statistical Inference
-- Causal Analysis
-- Uplift Modeling
-- Machine Learning
-- Software Engineering
-- Automated Testing
-- MLOps
-- Cloud Deployment
-- Model Monitoring
-
----
-
-# Future Enhancements
-
-- Automated retraining workflows
-- Champion-Challenger models
-- Multi-Armed Bandits
-- Causal Forests
-- Real-time uplift APIs
-- Automated intervention recommendations
-
----
-
-# Author
-
-**Miriam Kiarie**
-
-
-
+- The two non-random methods have only been checked on simulated data where the true answer is known.
+- Choosing who to email (uplift modelling) and deployment are not built.
+- The automatic checks skip one known issue in Pillow (CVE-2026-137940), which has no fixed release yet. Matplotlib brings Pillow in.
