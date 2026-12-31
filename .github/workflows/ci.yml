@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -30,3 +34,37 @@ jobs:
         # CVE-2026-137940 (pillow ImageMath) has no fixed release yet. Pillow comes in through Matplotlib
         # and this project never opens images. Remove the exception when a fix is out.
         run: pip-audit -r requirements-dev.lock --require-hashes --disable-pip --ignore-vuln CVE-2026-137940
+
+  # Runs only if every check above passed. This project is a library, so what gets delivered is an installable package.
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: pip wheel . --no-deps -w dist
+      - name: Smoke test
+        # Install it somewhere clean, away from the source code, and use it.
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install -q --require-hashes --no-deps -r requirements-dev.lock
+          /tmp/clean/bin/pip install -q --no-deps dist/*.whl
+          cd /tmp
+          clean/bin/python -c "from causal_impact import experiment_designer, quasi_experimental, report_generator; from causal_impact.readout import split_check; p = split_check([500, 500]); assert p > 0.9, p"
+      - name: Release
+        # Push a tag such as v0.1.0 to release. The tag must match the version in pyproject.toml.
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -f "dist/causal_impact-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+          (cd dist && sha256sum -- *.whl > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes "Installable package, built after all checks passed. See the README for what it does."

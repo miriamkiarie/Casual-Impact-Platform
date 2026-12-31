@@ -3,6 +3,14 @@ name = "causal-impact"
 version = "0.1.0"
 description = "Plan an experiment, check it was fair, and measure what it changed"
 requires-python = ">=3.12"
+dependencies = ["jinja2", "matplotlib", "numpy", "pandas", "pyarrow", "pyyaml", "scikit-learn", "scipy"]
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

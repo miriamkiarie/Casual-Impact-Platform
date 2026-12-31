@@ -1,5 +1,7 @@
 # Causal Impact Platform
 
+[![ci](https://github.com/miriamkiarie/Casual-Impact-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/miriamkiarie/Casual-Impact-Platform/actions/workflows/ci.yml)
+
 **Question:** did the campaign change anything, or would it have happened anyway?
 
 **The result in one line:** in a real test on 64,000 customers, the men's email added 0.68 buyers per 100 people (95% range 0.50 to
@@ -51,6 +53,22 @@ On Windows use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
 
 For the real result, save the Hillstrom CSV as `data/raw/hillstrom.csv`, then set `PYTHONPATH=src` (PowerShell:
 `$env:PYTHONPATH="src"`) and run `python scripts/analyse_hillstrom.py`.
+
+## How changes get shipped (CI/CD)
+
+```mermaid
+flowchart LR
+  P[Push] --> C[Style, security scan,<br/>tests, known-vulnerability check]
+  C -- all pass --> B[Build the package]
+  B --> T[Install it somewhere clean<br/>and use it]
+  T -- version tag only --> R[(GitHub release)]
+  C -- any fail --> X[Stop]
+  T -- fail --> X
+```
+
+The steps are in [.github/workflows/ci.yml](.github/workflows/ci.yml). This project is a library, not an app, so it ships as an
+installable package instead of a Docker image. Every push builds and tries the package. A release happens only when a version tag such as
+`v0.1.0` is pushed, because people who install a library need version numbers that mean something. To go back, install an older release.
 
 ## Limits
 
