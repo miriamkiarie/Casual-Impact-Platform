@@ -67,4 +67,7 @@ jobs:
         run: |
           test -f "dist/causal_impact-${GITHUB_REF_NAME#v}-py3-none-any.whl"
           (cd dist && sha256sum -- *.whl > SHA256SUMS)
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes "Installable package, built after all checks passed. See the README for what it does."
+          # The release may already exist if the tag was made on the GitHub website. Then only the files are added.
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes "Installable package, built after all checks passed. See the README for what it does."
+          gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY"

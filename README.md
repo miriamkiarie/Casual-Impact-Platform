@@ -68,7 +68,7 @@ flowchart LR
 
 The steps are in [.github/workflows/ci.yml](.github/workflows/ci.yml). This project is a library, not an app, so it ships as an
 installable package instead of a Docker image. Every push builds and tries the package. A release happens only when a version tag such as
-`v0.1.0` is pushed, because people who install a library need version numbers that mean something. To go back, install an older release.
+`v0.1.0` is made, because people who install a library need version numbers that mean something. To go back, install an older release.
 
 ## Limits
 
